@@ -1,0 +1,96 @@
+<!-- PASTE THE FULL CODE FOR attendee.html HERE -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attendee Sign-In</title>
+    <style>
+        body { font-family: sans-serif; padding: 1em; text-align: center; }
+        .container { max-width: 400px; margin: auto; }
+        input { width: 95%; padding: 0.8em; margin-bottom: 1em; font-size: 1.2em; }
+        button { width: 100%; padding: 1em; font-size: 1.2em; background-color: #007bff; color: white; border: none; }
+        #message { margin-top: 1em; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1 id="courseTitle">Loading...</h1>
+        <p>Please enter your information to sign in.</p>
+        <input type="text" id="name" placeholder="Full Name">
+        <input type="text" id="ssn" placeholder="Last 4 of SSN" maxlength="4">
+        <button onclick="signIn()">Sign In</button>
+        <p id="message"></p>
+    </div>
+
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+
+    <script>
+        // --- Firebase Configuration ---
+        const firebaseConfig = {
+  apiKey: "AIzaSyBG-jD4t9782hc3QB72QCYylAp8gU7ijgo",
+  authDomain: "af1522-tracker.firebaseapp.com",
+  databaseURL: "https://af1522-tracker-default-rtdb.firebaseio.com",
+  projectId: "af1522-tracker",
+  storageBucket: "af1522-tracker.firebasestorage.app",
+  messagingSenderId: "679419043250",
+  appId: "1:679419043250:web:5970652ebae45faa0ed8ab",
+  measurementId: "G-DY4N1FCZEH"
+};
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+
+        // Get session ID from URL
+        const urlParams = new URLSearchParams(window.location.search);
+        const sessionId = urlParams.get('sessionId');
+
+        if (!sessionId) {
+            document.getElementById('courseTitle').textContent = "ERROR";
+            document.getElementById('message').textContent = "No Session ID found. Please scan the QR code again.";
+        } else {
+            // Get course title
+            database.ref('sessions/' + sessionId + '/courseTitle').once('value', (snapshot) => {
+                const title = snapshot.val();
+                if (title) {
+                    document.getElementById('courseTitle').textContent = `Sign-In for: ${title}`;
+                } else {
+                     document.getElementById('courseTitle').textContent = "Invalid Session";
+                }
+            });
+        }
+
+        function signIn() {
+            const name = document.getElementById('name').value;
+            const ssn = document.getElementById('ssn').value;
+            const messageEl = document.getElementById('message');
+
+            if (!name || !ssn || !sessionId) {
+                messageEl.textContent = "Please fill out all fields and ensure the session is valid.";
+                messageEl.style.color = 'red';
+                return;
+            }
+
+            // Create a new attendee entry in Firebase
+            const newAttendeeRef = database.ref('sessions/' + sessionId + '/attendees').push();
+            newAttendeeRef.set({
+                name: name,
+                ssn: ssn
+            })
+            .then(() => {
+                messageEl.textContent = "Sign-in successful! You can close this page.";
+                messageEl.style.color = 'green';
+                document.querySelector('button').disabled = true;
+            })
+            .catch((error) => {
+                messageEl.textContent = `Error: ${error.message}`;
+                messageEl.style.color = 'red';
+            });
+        }
+    </script>
+</body>
+</html>
